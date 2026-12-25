@@ -11,6 +11,10 @@ BEGIN {
 
         (my $onion = $file) =~ s/\.pm$/.🧅/;
 
+        # The extension is written as bytes: a name of ASCII characters only must stay bytes,
+        # even when the string it came from is marked as UTF-8
+        utf8::downgrade($onion) unless $file =~ /[^\x00-\x7f]/;
+
         for my $dir (@INC) {
             my $filepath = $dir . '/' . $onion;
 

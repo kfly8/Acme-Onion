@@ -1,0 +1,46 @@
+use strict;
+use warnings;
+
+# Skipped without the libraries: the other tests of this distribution only need Test::More
+BEGIN {
+    unless (eval { require Test2::V0; require Test2::Tools::FastCheck; 1 }) {
+        require Test::More;
+        Test::More::plan(skip_all => 'Test2::V0 and Test2::Tools::FastCheck are needed');
+    }
+}
+
+use Test2::V0;
+use Test2::Tools::FastCheck;
+use File::Temp qw(tempdir);
+use File::Path qw(make_path);
+use Acme::Onion;
+
+my $hook = $INC[-1];
+
+sub load_module {
+    my ($stem, $upgrade) = @_;
+    my $dir = tempdir(CLEANUP => 1);
+    make_path("$dir/Nested");
+    open my $fh, '>', "$dir/$stem.🧅" or die $!;
+    print {$fh} "'$stem';";
+    close $fh or die $!;
+
+    my $file = "$stem.pm";
+    utf8::upgrade($file) if $upgrade;
+    local @INC = ($dir, $hook);
+    local $INC{$file};
+    delete $INC{$file};
+    return require $file;
+}
+
+my $stem = fc->tuple(
+    fc->boolean,
+    fc->string(unit => fc->constant_from('a', 'Z', '0', '_'), max_length => 8),
+)->map(sub { ($_[0][0] ? 'Nested/' : '') . "A$_[0][1]" });
+
+property 'an onion module loads, however Perl stores the name' => [ $stem, fc->boolean ], sub {
+    my ($name, $upgrade) = @_;
+    is load_module($name, $upgrade), $name;
+};
+
+done_testing;
