@@ -19,6 +19,7 @@ my $hook = $INC[-1];
 
 sub load_module {
     my ($stem, $upgrade) = @_;
+    utf8::downgrade($stem); # the generated string may be flagged: write the file by its bytes
     my $dir = tempdir(CLEANUP => 1);
     make_path("$dir/Nested");
     open my $fh, '>', "$dir/$stem.🧅" or die $!;
@@ -26,7 +27,11 @@ sub load_module {
     close $fh or die $!;
 
     my $file = "$stem.pm";
-    utf8::upgrade($file) if $upgrade;
+    if ($upgrade) {
+        utf8::decode($file);
+        utf8::upgrade($file);
+        utf8::upgrade($dir);
+    }
     local @INC = ($dir, $hook);
     local $INC{$file};
     delete $INC{$file};
@@ -35,12 +40,12 @@ sub load_module {
 
 my $stem = fc->tuple(
     fc->boolean,
-    fc->string(unit => fc->constant_from('a', 'Z', '0', '_'), max_length => 8),
+    fc->string(unit => fc->constant_from('a', 'Z', '0', '_', "\xc3\xa9"), max_length => 8),
 )->map(sub { ($_[0][0] ? 'Nested/' : '') . "A$_[0][1]" });
 
 property 'an onion module loads, however Perl stores the name' => [ $stem, fc->boolean ], sub {
     my ($name, $upgrade) = @_;
-    is load_module($name, $upgrade), $name;
+    ok load_module($name, $upgrade) eq $name;
 };
 
 done_testing;

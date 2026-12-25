@@ -5,18 +5,22 @@ use warnings;
 
 our $VERSION = "v0.40.0";
 
+# The bytes Perl opens a file by. The extension is written as bytes, so every part of a
+# path has to be, or a UTF-8 flagged part would have it encoded twice
+sub _bytes {
+    my ($string) = @_;
+    utf8::encode($string) if utf8::is_utf8($string);
+    return $string;
+}
+
 BEGIN {
     push @INC, sub {
         my ($coderef, $file) = @_;
 
-        (my $onion = $file) =~ s/\.pm$/.🧅/;
-
-        # The extension is written as bytes: a name of ASCII characters only must stay bytes,
-        # even when the string it came from is marked as UTF-8
-        utf8::downgrade($onion) unless $file =~ /[^\x00-\x7f]/;
+        (my $onion = _bytes($file)) =~ s/\.pm$/.🧅/;
 
         for my $dir (@INC) {
-            my $filepath = $dir . '/' . $onion;
+            my $filepath = _bytes($dir) . '/' . $onion;
 
             next if ! -e $filepath || -d _ || -b _;
 
