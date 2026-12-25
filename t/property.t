@@ -44,8 +44,12 @@ my $stem = fc->tuple(
     fc->string(unit => fc->constant_from('a', 'Z', '0', '_', "\xc3\xa9"), max_length => 8),
 )->map(sub { ($_[0][0] ? 'Nested/' : '') . "A$_[0][1]" });
 
+# require remembers what it loaded (under the bytes of the name): each case has its own name
+my $serial = 0;
+
 property 'an onion module loads, however Perl stores the name' => [ $stem, fc->boolean ], sub {
     my ($name, $upgrade) = @_;
+    $name .= '_' . ++$serial;
     ok load_module($name, $upgrade) eq $name;
 };
 
