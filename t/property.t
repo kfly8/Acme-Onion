@@ -10,6 +10,7 @@ BEGIN {
 }
 
 use Test2::V0;
+no utf8; # Test2::V0 turns it on: the file names here are bytes
 use Test2::Tools::FastCheck;
 use File::Temp qw(tempdir);
 use File::Path qw(make_path);
