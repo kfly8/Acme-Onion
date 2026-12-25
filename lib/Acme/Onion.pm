@@ -1,8 +1,9 @@
 package Acme::Onion;
+use 5.024;
 use strict;
 use warnings;
 
-our $VERSION = "0.04";
+our $VERSION = "v0.40.0";
 
 BEGIN {
     push @INC, sub {
